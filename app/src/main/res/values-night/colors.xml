@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg_screen">#0D1311</color>
+    <color name="bg_card">#16201D</color>
+    <color name="text_primary">#ECF2EF</color>
+    <color name="text_secondary">#9EB0A9</color>
+    <color name="accent_primary">#4FD1B5</color>
+    <color name="income_color">#34D399</color>
+    <color name="expense_color">#FB7185</color>
+</resources>
