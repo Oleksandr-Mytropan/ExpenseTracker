@@ -4,7 +4,10 @@ import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.Fragment
 import com.google.android.material.bottomnavigation.BottomNavigationView
+import cz.expensetracker.expensetracker.ui.budget.BudgetFragment
 import cz.expensetracker.expensetracker.ui.dashboard.DashboardFragment
+import cz.expensetracker.expensetracker.ui.settings.SettingsFragment
+import cz.expensetracker.expensetracker.ui.transactions.TransactionsFragment
 
 class MainActivity : AppCompatActivity() {
 
@@ -21,9 +24,10 @@ class MainActivity : AppCompatActivity() {
         bottomNav.setOnItemSelectedListener { item ->
             when (item.itemId) {
                 R.id.nav_dashboard -> openFragment(DashboardFragment())
-                R.id.nav_settings -> openFragment(
-                    cz.expensetracker.expensetracker.ui.settings.SettingsFragment()
-                )
+                R.id.nav_transactions -> openFragment(TransactionsFragment())
+                R.id.nav_budget -> openFragment(BudgetFragment())
+                R.id.nav_settings -> openFragment(SettingsFragment())
+                else -> return@setOnItemSelectedListener false
             }
             true
         }

@@ -2,9 +2,13 @@
 <resources>
     <color name="bg_screen">#F6F7F4</color>
     <color name="bg_card">#FFFFFF</color>
+    <color name="card_stroke">#E1E8E5</color>
     <color name="text_primary">#141A18</color>
     <color name="text_secondary">#5A6662</color>
     <color name="accent_primary">#0F5C4D</color>
+    <color name="hero_start">#0B483C</color>
+    <color name="hero_end">#147E6A</color>
+    <color name="nav_pill">#CDEEE5</color>
     <color name="income_color">#0F8A5F</color>
     <color name="expense_color">#D64550</color>
 </resources>

@@ -17,6 +17,7 @@ import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
 import cz.expensetracker.expensetracker.R
 import cz.expensetracker.expensetracker.model.Category
+import cz.expensetracker.expensetracker.utils.AppPreferences
 import cz.expensetracker.expensetracker.utils.CurrencyFormatter
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -54,8 +55,12 @@ class BudgetFragment : Fragment(R.layout.fragment_budget) {
                 state.items.forEach { item ->
                     val card = LinearLayout(requireContext()).apply {
                         orientation = LinearLayout.VERTICAL
-                        setBackgroundColor(ContextCompat.getColor(context, R.color.bg_card))
-                        setPadding(32, 24, 32, 24)
+                        setBackgroundResource(R.drawable.bg_card_rounded)
+                        setPadding(36, 28, 36, 28)
+                        layoutParams = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT
+                        ).apply { bottomMargin = 20 }
                     }
                     val spentStr = CurrencyFormatter.format(item.spent, state.currency)
                     val limitStr = CurrencyFormatter.format(item.budget.limit, state.currency)
@@ -87,6 +92,7 @@ class BudgetFragment : Fragment(R.layout.fragment_budget) {
     private fun showAddBudgetDialog() {
         if (expenseCategories.isEmpty()) return
         val ctx = requireContext()
+        val activeCurrency = AppPreferences.currencyFlow.value
         val layout = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(48, 24, 48, 0)
@@ -95,7 +101,7 @@ class BudgetFragment : Fragment(R.layout.fragment_budget) {
             adapter = ArrayAdapter(ctx, android.R.layout.simple_spinner_dropdown_item, expenseCategories.map { it.name })
         }
         val etLimit = EditText(ctx).apply {
-            hint = "Monthly limit"
+            hint = "Monthly limit (${activeCurrency.symbol})"
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
         }
         layout.addView(spinner)
@@ -105,10 +111,11 @@ class BudgetFragment : Fragment(R.layout.fragment_budget) {
             .setTitle("New Budget Limit")
             .setView(layout)
             .setPositiveButton("Save") { _, _ ->
-                val limit = etLimit.text.toString().toDoubleOrNull() ?: 0.0
+                val enteredLimit = etLimit.text.toString().replace(',', '.').toDoubleOrNull() ?: 0.0
                 val cat = expenseCategories.getOrNull(spinner.selectedItemPosition)
-                if (cat != null && limit > 0.0) {
-                    viewModel.saveBudget(cat.id, limit)
+                if (cat != null && enteredLimit > 0.0) {
+                    val limitInCzk = CurrencyFormatter.toBaseCzk(enteredLimit, activeCurrency)
+                    viewModel.saveBudget(cat.id, limitInCzk)
                 }
             }
             .setNegativeButton("Cancel", null)

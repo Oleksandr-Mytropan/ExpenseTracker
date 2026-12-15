@@ -23,6 +23,8 @@ import com.google.android.material.floatingactionbutton.FloatingActionButton
 import cz.expensetracker.expensetracker.R
 import cz.expensetracker.expensetracker.model.Category
 import cz.expensetracker.expensetracker.model.Transaction
+import cz.expensetracker.expensetracker.utils.AppPreferences
+import cz.expensetracker.expensetracker.utils.CurrencyFormatter
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -79,6 +81,7 @@ class TransactionsFragment : Fragment(R.layout.fragment_transactions) {
 
     private fun showTransactionDialog(existing: Transaction?) {
         val ctx = requireContext()
+        val activeCurrency = AppPreferences.currencyFlow.value
         var selectedDate = existing?.date ?: System.currentTimeMillis()
         val dateFmt = SimpleDateFormat("dd.MM.yyyy", Locale.getDefault())
 
@@ -91,9 +94,13 @@ class TransactionsFragment : Fragment(R.layout.fragment_transactions) {
             setText(existing?.title ?: "")
         }
         val etAmount = EditText(ctx).apply {
-            hint = "Amount"
+            hint = "Amount (${activeCurrency.symbol})"
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
-            setText(existing?.amount?.toString() ?: "")
+            setText(
+                existing?.amount?.let {
+                    CurrencyFormatter.formatEditable(it, activeCurrency)
+                } ?: ""
+            )
         }
 
         var filteredCats: List<Category> = emptyList()
@@ -125,11 +132,17 @@ class TransactionsFragment : Fragment(R.layout.fragment_transactions) {
             text = "Date: ${dateFmt.format(Date(selectedDate))}"
             setOnClickListener {
                 val cal = Calendar.getInstance().apply { timeInMillis = selectedDate }
-                DatePickerDialog(ctx, { _, y, m, d ->
-                    cal.set(y, m, d)
-                    selectedDate = cal.timeInMillis
-                    text = "Date: ${dateFmt.format(Date(selectedDate))}"
-                }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).show()
+                DatePickerDialog(
+                    ctx,
+                    { _, y, m, d ->
+                        cal.set(y, m, d)
+                        selectedDate = cal.timeInMillis
+                        text = "Date: ${dateFmt.format(Date(selectedDate))}"
+                    },
+                    cal.get(Calendar.YEAR),
+                    cal.get(Calendar.MONTH),
+                    cal.get(Calendar.DAY_OF_MONTH)
+                ).show()
             }
         }
 
@@ -150,12 +163,13 @@ class TransactionsFragment : Fragment(R.layout.fragment_transactions) {
             .setView(container)
             .setPositiveButton("Save") { _, _ ->
                 val title = etTitle.text.toString().trim()
-                val amount = etAmount.text.toString().toDoubleOrNull() ?: 0.0
+                val enteredAmount = etAmount.text.toString().replace(',', '.').toDoubleOrNull() ?: 0.0
                 val type = spinnerType.selectedItem.toString()
                 val catId = filteredCats.getOrNull(spinnerCategory.selectedItemPosition)?.id ?: 1
                 val note = etNote.text.toString().trim().takeIf { it.isNotEmpty() }
-                if (title.isNotEmpty() && amount > 0.0) {
-                    viewModel.saveTransaction(existing, title, amount, type, catId, selectedDate, note)
+                if (title.isNotEmpty() && enteredAmount > 0.0) {
+                    val amountInCzk = CurrencyFormatter.toBaseCzk(enteredAmount, activeCurrency)
+                    viewModel.saveTransaction(existing, title, amountInCzk, type, catId, selectedDate, note)
                 }
             }
             .setNegativeButton("Cancel", null)
