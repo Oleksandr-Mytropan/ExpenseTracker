@@ -5,7 +5,6 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.Fragment
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import cz.expensetracker.expensetracker.ui.dashboard.DashboardFragment
-import cz.expensetracker.expensetracker.ui.transactions.TransactionsFragment
 
 class MainActivity : AppCompatActivity() {
 
@@ -22,7 +21,7 @@ class MainActivity : AppCompatActivity() {
         bottomNav.setOnItemSelectedListener { item ->
             when (item.itemId) {
                 R.id.nav_dashboard -> openFragment(DashboardFragment())
-                R.id.nav_transactions -> openFragment(TransactionsFragment())
+
             }
             true
         }
@@ -34,4 +33,3 @@ class MainActivity : AppCompatActivity() {
             .commit()
     }
 }
-
