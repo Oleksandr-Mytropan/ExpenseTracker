@@ -8,17 +8,20 @@ import kotlinx.coroutines.flow.asStateFlow
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.round
 
 enum class CurrencyOption(
     val code: String,
     val symbol: String,
     val label: String,
-    val symbolAfter: Boolean
+    val symbolAfter: Boolean,
+    val rateFromCzk: Double
 ) {
-    CZK("CZK", "Kč", "Czech Koruna (Kč)", true),
-    UAH("UAH", "₴", "Ukrainian Hryvnia (₴)", true),
-    EUR("EUR", "€", "Euro (€)", false),
-    USD("USD", "$", "US Dollar ($)", false)
+    CZK("CZK", "Kč", "Czech Koruna (Kč)", true, 1.0),
+    UAH("UAH", "₴", "Ukrainian Hryvnia (₴) — 1 Kč = 1.98 ₴", true, 1.98),
+    EUR("EUR", "€", "Euro (€) — 1 € ≈ 24.50 Kč", false, 0.0408),
+    USD("USD", "$", "US Dollar ($) — 1 $ ≈ 22.75 Kč", false, 0.0439)
 }
 
 object AppPreferences {
@@ -62,18 +65,34 @@ object AppPreferences {
 }
 
 object CurrencyFormatter {
-    fun format(amount: Double, currency: CurrencyOption, showPlus: Boolean = false): String {
+    fun fromBaseCzk(amountInCzk: Double, currency: CurrencyOption): Double =
+        amountInCzk * currency.rateFromCzk
+
+    fun toBaseCzk(amountInDisplay: Double, currency: CurrencyOption): Double =
+        amountInDisplay / currency.rateFromCzk
+
+    fun formatEditable(amountInCzk: Double, currency: CurrencyOption): String {
+        val converted = round(fromBaseCzk(amountInCzk, currency) * 100.0) / 100.0
+        return if (converted % 1.0 == 0.0) {
+            converted.toLong().toString()
+        } else {
+            String.format(Locale.US, "%.2f", converted)
+        }
+    }
+
+    fun format(amountInCzk: Double, currency: CurrencyOption, showPlus: Boolean = false): String {
+        val converted = round(fromBaseCzk(amountInCzk, currency) * 100.0) / 100.0
         val symbols = DecimalFormatSymbols(Locale.US).apply {
             groupingSeparator = ' '
             decimalSeparator = '.'
         }
-        val absVal = kotlin.math.abs(amount)
-        val hasDecimals = (absVal * 100).toLong() % 100 != 0L
+        val absVal = abs(converted)
+        val hasDecimals = round(absVal * 100.0).toLong() % 100L != 0L
         val pattern = if (hasDecimals) "#,##0.00" else "#,##0"
         val numberStr = DecimalFormat(pattern, symbols).format(absVal)
         val sign = when {
-            amount < 0 -> "-"
-            showPlus && amount > 0 -> "+"
+            converted < 0 -> "-"
+            showPlus && converted > 0 -> "+"
             else -> ""
         }
         return if (currency.symbolAfter) "$sign$numberStr ${currency.symbol}" else "$sign${currency.symbol}$numberStr"
